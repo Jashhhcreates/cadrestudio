@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cadre Studio — Visual Solutions</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #011a16; }
+  * { box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.2.0",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+    "framer-motion": "https://esm.sh/framer-motion@11.2.10?deps=react@18.2.0,react-dom@18.2.0",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?deps=react@18.2.0"
+  }
+}
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react" data-type="module">
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import { createRoot } from "react-dom/client";
+import {
+  Menu, X, Instagram, MessageCircle, ArrowRight, ArrowUpRight,
+  ChevronDown, ChevronUp, Star, Play, Pause, CheckCircle2,
+  Sparkles, TrendingUp, Zap, Shield
+} from "lucide-react";
+
+// ── YOUR DETAILS ───────────────────────────────────────────
+const WHATSAPP_NUMBER = "919172769462"; // +91 9172769462
+const INSTAGRAM_HANDLE = "cadrestudio";
+// ──────────────────────────────────────────────────────────
+
+const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}`;
+const INSTAGRAM_URL = `https://instagram.com/${INSTAGRAM_HANDLE}`;
+
+// ── DATA ──────────────────────────────────────────────────
+
+const services = [
+  { number: "01", title: "Real Estate Marketing", desc: "Compelling visuals that sell properties before the open house.", img: "photo-1560518883-ce09059eeffa", tag: "Marketing" },
+  { number: "02", title: "Social Media Content", desc: "Scroll-stopping content crafted for your brand's voice and audience.", img: "photo-1611162617474-5b21e879e113", tag: "Content" },
+  { number: "03", title: "Digital Invitations", desc: "Beautifully designed invites for events that deserve more than a text.", img: "photo-1513519245088-0e12902e35ca", tag: "Events" },
+  { number: "04", title: "Brand Identity", desc: "Logos, palettes, and systems that make your brand unmistakable.", img: "photo-1634942537034-2531766767d1", tag: "Branding" },
+  { number: "05", title: "Product & Brand Visuals", desc: "Photography-quality composites that make your product the hero.", img: "photo-1505740420928-5e560c06d30e", tag: "Visuals" },
+  { number: "06", title: "Creative Campaigns", desc: "End-to-end campaign design from concept through execution.", img: "photo-1558655146-d09347e92766", tag: "Campaigns" },
+  { number: "07", title: "Visual Storytelling", desc: "Narratives that move people — frame by frame, scroll by scroll.", img: "photo-1516035069371-29a1b244cc32", tag: "Storytelling" },
+  { number: "08", title: "Content for Businesses", desc: "Professional content that positions you as the authority in your space.", img: "photo-1497366216548-37526070297c", tag: "Business" },
+];
+
+const stats = [
+  { value: 120, suffix: "+", label: "Projects Delivered" },
+  { value: 85, suffix: "+", label: "Happy Clients" },
+  { value: 8, suffix: "", label: "Service Offerings" },
+  { value: 3, suffix: "x", label: "Avg. Engagement Boost" },
+];
+
+const testimonials = [
+  { name: "Aryan Mehta", role: "Real Estate Developer", text: "Cadre Studio transformed our property listings. Sales inquiries doubled within two weeks of using their visuals. Absolutely world-class work.", avatar: "photo-1507003211169-0a1dd7228f2d" },
+  { name: "Priya Sharma", role: "Fashion Brand Founder", text: "Our Instagram went from 2k to 18k followers after Cadre revamped our content strategy. The visuals they create feel editorial and premium.", avatar: "photo-1494790108377-be9c29b29330" },
+  { name: "Rohan Verma", role: "Event Planner", text: "The digital invitations Cadre designed for our corporate gala had guests saving them as wallpapers. That says everything about their quality.", avatar: "photo-1472099645785-5658abf4ff4e" },
+  { name: "Sneha Kapoor", role: "Lifestyle Brand CEO", text: "From zero brand identity to a full visual system in 10 days. Cadre Studio operates with the speed of an agency and the care of a personal designer.", avatar: "photo-1438761681033-6461ffad8d80" },
+];
+
+const process = [
+  { icon: MessageCircle, step: "01", title: "Brief", body: "You share your vision, goals, and timeline. We listen carefully and ask the right questions." },
+  { icon: Sparkles, step: "02", title: "Concept", body: "We develop creative concepts aligned with your brand, audience, and objectives." },
+  { icon: Zap, step: "03", title: "Create", body: "Our studio produces the visuals with precision, detail, and your feedback woven in." },
+  { icon: CheckCircle2, step: "04", title: "Deliver", body: "Final files delivered in all formats you need, ready to use across every platform." },
+];
+
+// ── HOOKS ─────────────────────────────────────────────────
+
+function useScrolled(threshold = 60) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > threshold);
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, [threshold]);
+  return scrolled;
+}
+
+function useCountUp(target, duration = 2000, start = false) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!start) return;
+    let startTime = null;
+    const step = (timestamp) => {
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min((timestamp - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.floor(eased * target));
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [target, duration, start]);
+  return count;
+}
+
+// ── COMPONENTS ────────────────────────────────────────────
+
+function LoadingScreen({ onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 2200);
+    return () => clearTimeout(t);
+  }, [onDone]);
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[999] flex flex-col items-center justify-center"
+      style={{ background: "#011a16" }}
+      exit={{ opacity: 0, scale: 1.05 }}
+      transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.2 }}
+        className="flex flex-col items-center gap-4"
+      >
+        <div className="flex items-baseline gap-2">
+          <span
+            className="font-black text-5xl tracking-widest"
+            style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", color: "#ffefb3" }}
+          >
+            CADRE
+          </span>
+          <span
+            className="text-sm tracking-[0.4em] uppercase"
+            style={{ fontFamily: "'DM Mono', monospace", color: "#013E37", background: "#ffefb3", padding: "2px 8px" }}
+          >
+            STUDIO
+          </span>
+        </div>
+        <motion.div
+          className="h-0.5 rounded-full"
+          style={{ background: "#ffefb3", width: 0 }}
+          animate={{ width: 200 }}
+          transition={{ duration: 1.4, delay: 0.5, ease: "easeInOut" }}
+        />
+        <motion.p
+          className="text-xs tracking-[0.4em] uppercase"
+          style={{ fontFamily: "'DM Mono', monospace", color: "rgba(255,239,179,0.4)" }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+        >
+          Visual Solutions
+        </motion.p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function FloatingWhatsApp() {
+  const [showTooltip, setShowTooltip] = useState(false);
+  const [pulse, setPulse] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setPulse(false), 4000);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <motion.div
+      className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3"
+      initial={{ scale: 0, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ delay: 2.5, type: "spring", stiffness: 300, damping: 20 }}
+    >
+      <AnimatePresence>
+        {showTooltip && (
+          <motion.div
+            initial={{ opacity: 0, x: 10, scale: 0.95 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 10, scale: 0.95 }}
+            className="px-4 py-2 text-sm font-medium rounded-sm"
+            style={{ background: "#ffefb3", color: "#013E37", fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap" }}
+          >
+            Chat with us on WhatsApp!
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="relative">
+        {pulse && (
+          <span
+            className="absolute inset-0 rounded-full animate-ping"
+            style={{ background: "#25D366", opacity: 0.4 }}
+          />
+        )}
+        <a
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onMouseEnter={() => setShowTooltip(true)}
+          onMouseLeave={() => setShowTooltip(false)}
+          className="relative flex items-center justify-center w-14 h-14 rounded-full shadow-2xl transition-transform duration-200 hover:scale-110"
+          style={{ background: "#25D366" }}
+          aria-label="Chat on WhatsApp"
+        >
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+          </svg>
+        </a>
+      </div>
+    </motion.div>
+  );
+}
+
+function BackToTop() {
+  const scrolled = useScrolled(400);
+  return (
+    <AnimatePresence>
+      {scrolled && (
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="fixed bottom-6 left-6 z-50 flex items-center justify-center w-11 h-11 border transition-colors duration-200"
+          style={{ background: "#013E37", border: "1px solid rgba(255,239,179,0.2)", color: "#ffefb3", borderRadius: "2px" }}
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+          aria-label="Back to top"
+        >
+          <ChevronUp size={18} />
+        </motion.button>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  return (
+    <motion.div
+      className="fixed top-0 left-0 right-0 h-0.5 z-[60] origin-left"
+      style={{ scaleX: scrollYProgress, background: "linear-gradient(to right, #013E37, #ffefb3)" }}
+    />
+  );
+}
+
+function StatCard({ value, suffix, label, index }) {
+  const ref = useRef(null);
+  const [started, setStarted] = useState(false);
+  const count = useCountUp(value, 1800, started);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setStarted(true); },
+      { rootMargin: "0px 0px -60px 0px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.6, delay: index * 0.1 }}
+      className="flex flex-col items-center gap-2 py-10 px-6 text-center border"
+      style={{ borderColor: "rgba(255,239,179,0.1)", background: "rgba(1,62,55,0.4)" }}
+    >
+      <span
+        className="font-black leading-none"
+        style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", fontSize: "clamp(2.5rem,5vw,3.5rem)", color: "#ffefb3" }}
+      >
+        {count}{suffix}
+      </span>
+      <span className="text-sm tracking-widest uppercase" style={{ color: "#7db8a8", fontFamily: "'DM Mono', monospace" }}>
+        {label}
+      </span>
+    </motion.div>
+  );
+}
+
+function TestimonialsCarousel() {
+  const [active, setActive] = useState(0);
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    if (!playing) return;
+    const t = setInterval(() => setActive((a) => (a + 1) % testimonials.length), 4000);
+    return () => clearInterval(t);
+  }, [playing]);
+
+  return (
+    <div className="relative">
+      <div className="overflow-hidden">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active}
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -40 }}
+            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+            className="p-8 lg:p-12"
+            style={{ background: "#013E37", border: "1px solid rgba(255,239,179,0.1)" }}
+          >
+            <div className="flex gap-1 mb-6">
+              {[...Array(5)].map((_, i) => (
+                <Star key={i} size={14} fill="#ffefb3" color="#ffefb3" />
+              ))}
+            </div>
+            <p
+              className="text-lg lg:text-xl leading-relaxed mb-8"
+              style={{ color: "#ffefb3", fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 40", fontStyle: "italic" }}
+            >
+              "{testimonials[active].text}"
+            </p>
+            <div className="flex items-center gap-4">
+              <div
+                className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0"
+                style={{ background: "#022d25" }}
+              >
+                <img
+                  src={`https://images.unsplash.com/${testimonials[active].avatar}?w=96&h=96&fit=crop&auto=format`}
+                  alt={testimonials[active].name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div>
+                <p className="font-semibold text-sm" style={{ color: "#ffefb3" }}>
+                  {testimonials[active].name}
+                </p>
+                <p className="text-xs tracking-wide" style={{ color: "#7db8a8", fontFamily: "'DM Mono', monospace" }}>
+                  {testimonials[active].role}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <div className="flex items-center justify-between mt-5">
+        <div className="flex gap-2">
+          {testimonials.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => { setActive(i); setPlaying(false); }}
+              className="h-0.5 transition-all duration-300"
+              style={{
+                background: i === active ? "#ffefb3" : "rgba(255,239,179,0.2)",
+                width: i === active ? "28px" : "12px",
+              }}
+              aria-label={`Testimonial ${i + 1}`}
+            />
+          ))}
+        </div>
+        <button
+          onClick={() => setPlaying(!playing)}
+          className="flex items-center gap-2 text-xs tracking-widest uppercase transition-colors duration-200"
+          style={{ color: "rgba(255,239,179,0.4)", fontFamily: "'DM Mono', monospace" }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = "#ffefb3")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,239,179,0.4)")}
+        >
+          {playing ? <Pause size={12} /> : <Play size={12} />}
+          {playing ? "Pause" : "Play"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ──────────────────────────────────────────────
+
+function App() {
+  const [loading, setLoading] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeService, setActiveService] = useState(null);
+  const [serviceFilter, setServiceFilter] = useState("All");
+  const scrolled = useScrolled();
+  const { scrollYProgress } = useScroll();
+  const heroY = useTransform(scrollYProgress, [0, 0.3], ["0%", "25%"]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
+
+  const scrollTo = useCallback((id) => {
+    setMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  const filterTags = ["All", "Marketing", "Content", "Branding", "Visuals", "Campaigns", "Events"];
+  const filteredServices = serviceFilter === "All" ? services : services.filter(s => s.tag === serviceFilter);
+
+  if (loading) {
+    return (
+      <AnimatePresence>
+        <LoadingScreen onDone={() => setLoading(false)} />
+      </AnimatePresence>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5 }}
+      className="min-h-screen overflow-x-hidden"
+      style={{ fontFamily: "'DM Sans', sans-serif", background: "#011a16", color: "#ffefb3" }}
+    >
+      <ScrollProgress />
+      <FloatingWhatsApp />
+      <BackToTop />
+
+      {/* ── NAV ── */}
+      <header
+        className="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
+        style={{
+          background: scrolled ? "rgba(1,26,22,0.96)" : "transparent",
+          backdropFilter: scrolled ? "blur(16px)" : "none",
+          borderBottom: scrolled ? "1px solid rgba(255,239,179,0.08)" : "none",
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
+          <button onClick={() => scrollTo("hero")} className="flex items-baseline gap-1.5">
+            <span
+              className="text-xl font-black tracking-wider"
+              style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", color: "#ffefb3" }}
+            >
+              CADRE
+            </span>
+            <span
+              className="text-xs tracking-[0.3em] uppercase px-1.5 py-0.5"
+              style={{ background: "#ffefb3", color: "#013E37", fontFamily: "'DM Mono', monospace" }}
+            >
+              STUDIO
+            </span>
+          </button>
+
+          <nav className="hidden md:flex items-center gap-8">
+            {["about", "services", "process", "testimonials", "contact"].map((id) => (
+              <button
+                key={id}
+                onClick={() => scrollTo(id)}
+                className="text-xs uppercase tracking-widest transition-colors duration-200"
+                style={{ color: "rgba(255,239,179,0.5)" }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "#ffefb3")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,239,179,0.5)")}
+              >
+                {id}
+              </button>
+            ))}
+          </nav>
+
+          <div className="hidden md:flex items-center gap-3">
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 transition-colors duration-200"
+              style={{ color: "rgba(255,239,179,0.5)" }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "#ffefb3")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,239,179,0.5)")}
+              aria-label="Instagram"
+            >
+              <Instagram size={17} />
+            </a>
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-wide transition-opacity duration-200 hover:opacity-85"
+              style={{ background: "#ffefb3", color: "#013E37", borderRadius: "2px", fontFamily: "'DM Mono', monospace" }}
+            >
+              <MessageCircle size={13} />
+              WhatsApp Us
+            </a>
+          </div>
+
+          <button className="md:hidden p-2" onClick={() => setMenuOpen(!menuOpen)} style={{ color: "#ffefb3" }}>
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="md:hidden overflow-hidden"
+              style={{ background: "rgba(1,26,22,0.98)", borderTop: "1px solid rgba(255,239,179,0.08)" }}
+            >
+              <div className="px-6 py-6 flex flex-col gap-5">
+                {["about", "services", "process", "testimonials", "contact"].map((id) => (
+                  <button key={id} onClick={() => scrollTo(id)} className="text-left text-sm uppercase tracking-widest" style={{ color: "rgba(255,239,179,0.6)" }}>
+                    {id}
+                  </button>
+                ))}
+                <div className="flex gap-4 pt-2">
+                  <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm" style={{ color: "#ffefb3" }}>
+                    <Instagram size={15} /> Instagram
+                  </a>
+                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm" style={{ color: "#ffefb3" }}>
+                    <MessageCircle size={15} /> WhatsApp
+                  </a>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* ── HERO ── */}
+      <section id="hero" className="relative min-h-screen flex flex-col justify-end pb-20 pt-32 px-6 lg:px-10 overflow-hidden">
+        <motion.div className="absolute inset-0 z-0" style={{ y: heroY }}>
+          <img
+            src="https://images.unsplash.com/photo-1558655146-d09347e92766?w=1800&h=1100&fit=crop&auto=format"
+            alt="Creative studio workspace"
+            className="w-full h-full object-cover"
+            style={{ opacity: 0.12 }}
+          />
+          <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, #011a16 0%, rgba(1,26,22,0.3) 40%, #011a16 100%)" }} />
+        </motion.div>
+
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          <motion.div
+            className="absolute rounded-full"
+            style={{ width: 600, height: 600, background: "radial-gradient(circle, rgba(1,62,55,0.5) 0%, transparent 70%)", top: "10%", right: "-10%" }}
+            animate={{ scale: [1, 1.15, 1], x: [0, 20, 0] }}
+            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.div
+            className="absolute rounded-full"
+            style={{ width: 400, height: 400, background: "radial-gradient(circle, rgba(255,239,179,0.06) 0%, transparent 70%)", bottom: "10%", left: "5%" }}
+            animate={{ scale: [1, 1.2, 1], y: [0, -20, 0] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+          />
+        </div>
+
+        <motion.div className="relative z-10 max-w-7xl mx-auto w-full" style={{ opacity: heroOpacity }}>
+          <div className="grid lg:grid-cols-12 gap-8 items-end">
+            <div className="lg:col-span-8">
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="text-xs tracking-[0.4em] uppercase mb-6 flex items-center gap-3"
+                style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.7 }}
+              >
+                <span className="w-8 h-px" style={{ background: "#ffefb3", opacity: 0.4 }} />
+                Creative Studio — Visual Solutions
+              </motion.p>
+
+              <div className="overflow-hidden">
+                {["We Give", "Your Brand", "a Visual Voice."].map((line, i) => (
+                  <motion.div
+                    key={line}
+                    initial={{ y: "100%" }}
+                    animate={{ y: 0 }}
+                    transition={{ duration: 0.8, delay: 0.2 + i * 0.12, ease: [0.76, 0, 0.24, 1] }}
+                  >
+                    <h1
+                      className="leading-[0.9] font-black"
+                      style={{
+                        fontFamily: "'Fraunces', serif",
+                        fontVariationSettings: "'opsz' 144",
+                        fontSize: "clamp(3rem, 9vw, 8.5rem)",
+                        color: i === 1 ? "#ffefb3" : "rgba(255,239,179,0.85)",
+                      }}
+                    >
+                      {i === 1 ? (
+                        <em className="not-italic" style={{ textDecoration: "underline", textDecorationColor: "rgba(255,239,179,0.25)", textUnderlineOffset: "6px" }}>
+                          {line}
+                        </em>
+                      ) : line}
+                    </h1>
+                  </motion.div>
+                ))}
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.7 }}
+                className="text-base lg:text-lg max-w-md leading-relaxed mt-8 mb-10"
+                style={{ color: "rgba(255,239,179,0.55)" }}
+              >
+                Cadre Studio crafts visual solutions for brands, businesses & events that communicate clearly, connect deeply, and grow boldly.
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.85 }}
+                className="flex flex-wrap gap-4"
+              >
+                <motion.button
+                  onClick={() => scrollTo("services")}
+                  className="flex items-center gap-3 px-7 py-3.5 text-sm font-semibold tracking-wide group"
+                  style={{ background: "#ffefb3", color: "#013E37", borderRadius: "2px" }}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                >
+                  Explore Services
+                  <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
+                </motion.button>
+                <motion.a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 px-7 py-3.5 text-sm font-medium tracking-wide border"
+                  style={{ borderColor: "rgba(255,239,179,0.2)", color: "#ffefb3", borderRadius: "2px" }}
+                  whileHover={{ borderColor: "#ffefb3", scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                >
+                  <MessageCircle size={15} />
+                  Chat on WhatsApp
+                </motion.a>
+              </motion.div>
+            </div>
+
+            <div className="lg:col-span-4 hidden lg:flex flex-col items-end gap-2">
+              {services.slice(0, 5).map((s, i) => (
+                <motion.span
+                  key={s.number}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1 - i * 0.15, x: 0 }}
+                  transition={{ delay: 0.5 + i * 0.08, duration: 0.5 }}
+                  className="text-xs tracking-widest uppercase px-3 py-1.5"
+                  style={{ border: "1px solid rgba(255,239,179,0.1)", color: "rgba(255,239,179,0.5)", borderRadius: "2px" }}
+                >
+                  {s.title}
+                </motion.span>
+              ))}
+            </div>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.2 }}
+            className="mt-16 flex items-center gap-4"
+          >
+            <div className="h-px flex-1" style={{ background: "rgba(255,239,179,0.08)" }} />
+            <button
+              onClick={() => scrollTo("about")}
+              className="flex items-center gap-2 text-xs tracking-widest uppercase"
+              style={{ color: "rgba(255,239,179,0.35)", fontFamily: "'DM Mono', monospace" }}
+            >
+              <motion.div animate={{ y: [0, 6, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
+                <ChevronDown size={14} style={{ color: "#ffefb3" }} />
+              </motion.div>
+              Scroll
+            </button>
+            <div className="h-px flex-1" style={{ background: "rgba(255,239,179,0.08)" }} />
+          </motion.div>
+        </motion.div>
+      </section>
+
+      {/* ── STATS ── */}
+      <section className="py-8 px-6 lg:px-10" style={{ background: "#013E37" }}>
+        <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ background: "rgba(255,239,179,0.08)" }}>
+          {stats.map((s, i) => (
+            <StatCard key={s.label} {...s} index={i} />
+          ))}
+        </div>
+      </section>
+
+      {/* ── WHO WE ARE ── */}
+      <section id="about" className="py-28 px-6 lg:px-10">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-5">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.7 }}
+            >
+              <p className="text-xs tracking-[0.4em] uppercase mb-4 flex items-center gap-3" style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.6 }}>
+                <span className="w-6 h-px" style={{ background: "#ffefb3", opacity: 0.4 }} />
+                Who We Are
+              </p>
+              <h2
+                className="font-black leading-[0.9] mb-6"
+                style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", fontSize: "clamp(2.2rem, 5vw, 4.5rem)", color: "#ffefb3" }}
+              >
+                A Studio
+                <br />Built for
+                <br />
+                <em className="not-italic" style={{ color: "rgba(255,239,179,0.5)" }}>Modern</em>
+                <br />Business.
+              </h2>
+              <p className="text-base leading-relaxed mb-4" style={{ color: "rgba(255,239,179,0.55)" }}>
+                Cadre Studio is a creative studio for Brands, Businesses & Events. We sit at the intersection of strategy and craft — turning business goals into visual realities that resonate, convert, and endure.
+              </p>
+              <p className="text-base leading-relaxed mb-8" style={{ color: "rgba(255,239,179,0.55)" }}>
+                Whether you're launching a product, building a brand, or marketing a property, we bring the visual language to make it land.
+              </p>
+              <div className="flex flex-col gap-3 mb-8">
+                {["Strategy-first creative approach", "Fast delivery, zero compromise on quality", "Tailored for businesses of every size"].map((point) => (
+                  <div key={point} className="flex items-center gap-3">
+                    <CheckCircle2 size={15} style={{ color: "#ffefb3", flexShrink: 0 }} />
+                    <span className="text-sm" style={{ color: "rgba(255,239,179,0.65)" }}>{point}</span>
+                  </div>
+                ))}
+              </div>
+              <motion.a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-medium group"
+                style={{ color: "#ffefb3" }}
+                whileHover={{ x: 4 }}
+              >
+                Start a conversation
+                <ArrowUpRight size={14} />
+              </motion.a>
+            </motion.div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <motion.div
+              initial={{ opacity: 0, x: 40 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.7, delay: 0.1 }}
+              className="grid grid-cols-2 gap-3"
+            >
+              <div className="aspect-[4/5] overflow-hidden" style={{ background: "#013E37" }}>
+                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&h=750&fit=crop&auto=format" alt="Creative studio workspace" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+              </div>
+              <div className="flex flex-col gap-3 pt-12">
+                <div className="aspect-square overflow-hidden" style={{ background: "#013E37" }}>
+                  <img src="https://images.unsplash.com/photo-1561070791-2526d30994b5?w=500&h=500&fit=crop&auto=format" alt="Design work in progress" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+                </div>
+                <div className="p-5 flex flex-col gap-1" style={{ background: "#013E37", border: "1px solid rgba(255,239,179,0.1)" }}>
+                  <p className="text-3xl font-black" style={{ fontFamily: "'Fraunces', serif", color: "#ffefb3" }}>8+</p>
+                  <p className="text-xs tracking-widest uppercase" style={{ color: "rgba(255,239,179,0.4)", fontFamily: "'DM Mono', monospace" }}>Service Offerings</p>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SERVICES ── */}
+      <section id="services" className="py-28 px-6 lg:px-10" style={{ background: "#013E37" }}>
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-10 gap-6"
+          >
+            <div>
+              <p className="text-xs tracking-[0.4em] uppercase mb-3 flex items-center gap-3" style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.6 }}>
+                <span className="w-6 h-px" style={{ background: "#ffefb3", opacity: 0.4 }} />
+                What We Do
+              </p>
+              <h2 className="font-black leading-tight" style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", fontSize: "clamp(2rem, 4vw, 3.5rem)", color: "#ffefb3" }}>
+                We Help With
+              </h2>
+            </div>
+            <p className="text-base max-w-sm leading-relaxed" style={{ color: "rgba(255,239,179,0.5)" }}>
+              Eight categories of visual work. Filter by type to find what you need.
+            </p>
+          </motion.div>
+
+          <div className="flex flex-wrap gap-2 mb-8">
+            {filterTags.map((tag) => (
+              <motion.button
+                key={tag}
+                onClick={() => setServiceFilter(tag)}
+                className="px-4 py-1.5 text-xs tracking-widest uppercase transition-all duration-200"
+                style={{
+                  background: serviceFilter === tag ? "#ffefb3" : "transparent",
+                  color: serviceFilter === tag ? "#013E37" : "rgba(255,239,179,0.5)",
+                  border: `1px solid ${serviceFilter === tag ? "#ffefb3" : "rgba(255,239,179,0.15)"}`,
+                  borderRadius: "2px",
+                  fontFamily: "'DM Mono', monospace",
+                }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                {tag}
+              </motion.button>
+            ))}
+          </div>
+
+          <motion.div
+            layout
+            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px"
+            style={{ background: "rgba(255,239,179,0.08)" }}
+          >
+            <AnimatePresence mode="popLayout">
+              {filteredServices.map((svc, i) => (
+                <motion.div
+                  key={svc.number}
+                  layout
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.3, delay: i * 0.05 }}
+                  className="relative overflow-hidden cursor-pointer group"
+                  style={{ background: "#011a16", minHeight: "280px" }}
+                  onMouseEnter={() => setActiveService(i)}
+                  onMouseLeave={() => setActiveService(null)}
+                  whileHover={{ y: -3 }}
+                >
+                  <div
+                    className="absolute inset-0 transition-opacity duration-500"
+                    style={{ opacity: activeService === i ? 1 : 0 }}
+                  >
+                    <img
+                      src={`https://images.unsplash.com/photo-${svc.img}?w=400&h=320&fit=crop&auto=format`}
+                      alt={svc.title}
+                      className="w-full h-full object-cover"
+                      style={{ opacity: 0.18 }}
+                    />
+                    <div className="absolute inset-0" style={{ background: "linear-gradient(to top, #011a16 40%, transparent)" }} />
+                  </div>
+
+                  <div className="relative z-10 p-6 flex flex-col" style={{ minHeight: "280px" }}>
+                    <div className="flex justify-between items-start">
+                      <span className="text-xs font-medium" style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.5 }}>
+                        {svc.number}
+                      </span>
+                      <span
+                        className="text-xs px-2 py-0.5 tracking-widest uppercase"
+                        style={{ background: "rgba(255,239,179,0.08)", color: "rgba(255,239,179,0.4)", borderRadius: "2px", fontFamily: "'DM Mono', monospace" }}
+                      >
+                        {svc.tag}
+                      </span>
+                    </div>
+                    <div className="mt-auto">
+                      <h3
+                        className="text-base font-semibold mb-2 leading-snug"
+                        style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 40", color: "#ffefb3" }}
+                      >
+                        {svc.title}
+                      </h3>
+                      <motion.p
+                        className="text-sm leading-relaxed mb-3"
+                        style={{ color: "rgba(255,239,179,0.5)" }}
+                        initial={false}
+                        animate={{ height: activeService === i ? "auto" : 0, opacity: activeService === i ? 1 : 0 }}
+                        transition={{ duration: 0.25 }}
+                      >
+                        {svc.desc}
+                      </motion.p>
+                      <motion.a
+                        href={WHATSAPP_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium"
+                        style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace" }}
+                        animate={{ opacity: activeService === i ? 1 : 0, y: activeService === i ? 0 : 6 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        Enquire now <ArrowRight size={11} />
+                      </motion.a>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── PROCESS ── */}
+      <section id="process" className="py-28 px-6 lg:px-10">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-16"
+          >
+            <p className="text-xs tracking-[0.4em] uppercase mb-4" style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.6 }}>
+              How It Works
+            </p>
+            <h2 className="font-black" style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", fontSize: "clamp(2rem, 4vw, 3.5rem)", color: "#ffefb3" }}>
+              Our Process
+            </h2>
+          </motion.div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 relative">
+            <div className="absolute top-10 left-1/4 right-1/4 h-px hidden lg:block" style={{ background: "linear-gradient(to right, rgba(255,239,179,0.05), rgba(255,239,179,0.2), rgba(255,239,179,0.05))" }} />
+            {process.map((p, i) => (
+              <motion.div
+                key={p.step}
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.6, delay: i * 0.1 }}
+                className="flex flex-col gap-4 p-6 relative"
+                style={{ border: "1px solid rgba(255,239,179,0.08)", background: "rgba(1,62,55,0.3)" }}
+                whileHover={{ borderColor: "rgba(255,239,179,0.2)", y: -4 }}
+              >
+                <div className="flex items-center justify-between">
+                  <p.icon size={20} style={{ color: "#ffefb3", opacity: 0.7 }} />
+                  <span className="text-xs" style={{ color: "rgba(255,239,179,0.25)", fontFamily: "'DM Mono', monospace" }}>{p.step}</span>
+                </div>
+                <h3 className="text-lg font-semibold" style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 40", color: "#ffefb3" }}>
+                  {p.title}
+                </h3>
+                <p className="text-sm leading-relaxed" style={{ color: "rgba(255,239,179,0.5)" }}>{p.body}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── TESTIMONIALS ── */}
+      <section id="testimonials" className="py-28 px-6 lg:px-10" style={{ background: "#013E37" }}>
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-start">
+          <motion.div
+            className="lg:col-span-4"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+          >
+            <p className="text-xs tracking-[0.4em] uppercase mb-4 flex items-center gap-3" style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.6 }}>
+              <span className="w-6 h-px" style={{ background: "#ffefb3", opacity: 0.4 }} />
+              Client Love
+            </p>
+            <h2 className="font-black leading-tight mb-6" style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", fontSize: "clamp(2rem, 4vw, 3rem)", color: "#ffefb3" }}>
+              What Our
+              <br />Clients Say
+            </h2>
+            <p className="text-base leading-relaxed mb-8" style={{ color: "rgba(255,239,179,0.5)" }}>
+              Real results from real businesses who trusted Cadre Studio to tell their visual story.
+            </p>
+            <div className="flex items-center gap-3">
+              <div className="flex -space-x-2">
+                {testimonials.slice(0, 3).map((t) => (
+                  <div key={t.name} className="w-8 h-8 rounded-full overflow-hidden border-2" style={{ borderColor: "#013E37" }}>
+                    <img src={`https://images.unsplash.com/${t.avatar}?w=64&h=64&fit=crop&auto=format`} alt={t.name} className="w-full h-full object-cover" />
+                  </div>
+                ))}
+              </div>
+              <div>
+                <div className="flex gap-0.5">{[...Array(5)].map((_, i) => <Star key={i} size={11} fill="#ffefb3" color="#ffefb3" />)}</div>
+                <p className="text-xs mt-0.5" style={{ color: "rgba(255,239,179,0.5)" }}>From 85+ clients</p>
+              </div>
+            </div>
+          </motion.div>
+          <motion.div
+            className="lg:col-span-8"
+            initial={{ opacity: 0, x: 30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.15 }}
+          >
+            <TestimonialsCarousel />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── MARQUEE ── */}
+      <div className="py-5 overflow-hidden" style={{ borderTop: "1px solid rgba(255,239,179,0.08)", borderBottom: "1px solid rgba(255,239,179,0.08)", background: "#011a16" }}>
+        <div
+          className="flex gap-12 whitespace-nowrap"
+          style={{ animation: "marquee 18s linear infinite" }}
+        >
+          {[...Array(3)].flatMap((_, k) =>
+            ["Real Estate", "Social Media", "Brand Identity", "Campaigns", "Digital Invites", "Product Visuals", "Visual Storytelling", "Business Content"].map((s) => (
+              <span key={s + k} className="text-sm tracking-widest uppercase" style={{ color: "rgba(255,239,179,0.3)", fontFamily: "'DM Mono', monospace" }}>
+                {s} <span style={{ color: "#ffefb3", opacity: 0.5 }}>✦</span>
+              </span>
+            ))
+          )}
+        </div>
+        <style>{`
+          @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-33.333%); } }
+        `}</style>
+      </div>
+
+      {/* ── CONTACT ── */}
+      <section id="contact" className="py-32 px-6 lg:px-10 relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <motion.div
+            className="absolute rounded-full"
+            style={{ width: 500, height: 500, background: "radial-gradient(circle, rgba(1,62,55,0.6) 0%, transparent 70%)", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}
+            animate={{ scale: [1, 1.2, 1] }}
+            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </div>
+        <div className="max-w-4xl mx-auto text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7 }}
+          >
+            <p className="text-xs tracking-[0.4em] uppercase mb-6" style={{ color: "#ffefb3", fontFamily: "'DM Mono', monospace", opacity: 0.6 }}>
+              Let's Work Together
+            </p>
+            <h2
+              className="font-black leading-tight mb-8"
+              style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", fontSize: "clamp(2.5rem, 7vw, 6rem)", color: "#ffefb3" }}
+            >
+              Ready to Make
+              <br />
+              <em className="not-italic" style={{ opacity: 0.6 }}>Something Great?</em>
+            </h2>
+            <p className="text-base lg:text-lg max-w-lg mx-auto mb-12 leading-relaxed" style={{ color: "rgba(255,239,179,0.5)" }}>
+              Drop us a message on WhatsApp or follow us on Instagram to see our latest work. We respond within 24 hours.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <motion.a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 text-sm font-semibold tracking-wide group"
+                style={{ background: "#ffefb3", color: "#013E37", borderRadius: "2px" }}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                </svg>
+                Message on WhatsApp
+                <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+              </motion.a>
+              <motion.a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 text-sm font-medium tracking-wide border"
+                style={{ borderColor: "rgba(255,239,179,0.2)", color: "#ffefb3", borderRadius: "2px" }}
+                whileHover={{ borderColor: "#ffefb3", scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                <Instagram size={17} />
+                Follow on Instagram
+              </motion.a>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <footer className="py-10 px-6 lg:px-10" style={{ borderTop: "1px solid rgba(255,239,179,0.08)", background: "#013E37" }}>
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-lg font-black tracking-wider" style={{ fontFamily: "'Fraunces', serif", fontVariationSettings: "'opsz' 144", color: "#ffefb3" }}>CADRE</span>
+            <span className="text-xs tracking-[0.3em] uppercase px-1.5 py-0.5" style={{ background: "#ffefb3", color: "#013E37", fontFamily: "'DM Mono', monospace" }}>STUDIO</span>
+          </div>
+          <p className="text-xs tracking-wide text-center" style={{ color: "rgba(255,239,179,0.4)" }}>
+            Visual Solutions for Modern Business
+          </p>
+          <div className="flex items-center gap-5">
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-colors duration-200" style={{ color: "rgba(255,239,179,0.4)" }} onMouseEnter={(e) => (e.currentTarget.style.color = "#ffefb3")} onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,239,179,0.4)")} aria-label="Instagram">
+              <Instagram size={17} />
+            </a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="transition-colors duration-200" style={{ color: "rgba(255,239,179,0.4)" }} onMouseEnter={(e) => (e.currentTarget.style.color = "#ffefb3")} onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,239,179,0.4)")} aria-label="WhatsApp">
+              <MessageCircle size={17} />
+            </a>
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto mt-6 pt-6 text-center" style={{ borderTop: "1px solid rgba(255,239,179,0.06)" }}>
+          <p className="text-xs" style={{ color: "rgba(255,239,179,0.25)" }}>
+            © {new Date().getFullYear()} Cadre Studio. All rights reserved.
+          </p>
+        </div>
+      </footer>
+    </motion.div>
+  );
+}
+
+createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
